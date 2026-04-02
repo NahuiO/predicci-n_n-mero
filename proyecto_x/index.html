@@ -1,0 +1,315 @@
+<!DOCTYPE html> <!-- Define que el documento usa HTML5 -->
+
+<html lang="es"> <!-- Indica que el idioma del contenido es español -->
+
+<head>
+<meta charset="UTF-8"> <!-- Permite usar caracteres especiales como á, ñ, etc. -->
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Hace que la página sea responsive (se adapte a celulares y pantallas) -->
+
+<title>Reconocedor de Dígitos</title> <!-- Título que aparece en la pestaña -->
+
+<link rel="stylesheet" href="style.css">
+<!-- Conecta el archivo CSS externo -->
+
+</head>
+
+<body>
+
+<div class="app"> <!-- Contenedor principal de toda la aplicación -->
+
+    <h1>PREDICCIÓN DE UN NÚMERO</h1> <!-- Título visible -->
+
+    <div class="canvas-container"> <!-- Contenedor de los canvas -->
+
+        <canvas id="dibujoCanvas" width="280" height="280"></canvas>
+        <!-- Canvas donde el usuario dibuja el número -->
+
+        <canvas id="previewCanvas" width="280" height="280"></canvas>
+        <!-- Canvas donde se muestra la versión reducida (28x28) -->
+
+    </div>
+
+    <div class="controls"> <!-- Contenedor de botones -->
+
+        <button id="predecirBtn" disabled>Predecir</button>
+        <!-- Botón para predecir (desactivado hasta cargar modelo) -->
+
+        <button id="borrarBtn">Borrar</button>
+        <!-- Botón para limpiar el canvas -->
+
+    </div>
+
+    <div id="resultado" class="resultado" style="display:none">
+        <!-- Contenedor del resultado (oculto al inicio) -->
+
+        Número reconocido: <span id="numero" class="numero">-</span>
+        <!-- Aquí se muestra el número predicho -->
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0"></script>
+<!-- Librería de TensorFlow para usar el modelo -->
+
+<script>
+
+// ================= VARIABLES =================
+
+let modelo = null; 
+// Guardará el modelo de inteligencia artificial
+
+let dibujando = false; 
+// Indica si el usuario está dibujando o no
+
+// ================= CANVAS =================
+
+const canvas = document.getElementById('dibujoCanvas'); 
+// Obtiene el canvas principal
+
+const ctx = canvas.getContext('2d'); 
+// Obtiene el contexto 2D para dibujar
+
+const previewCanvas = document.getElementById('previewCanvas'); 
+// Obtiene el canvas de vista previa
+
+const previewCtx = previewCanvas.getContext('2d'); 
+// Contexto del canvas preview
+
+// ================= CONFIGURACIÓN INICIAL =================
+
+ctx.fillStyle = 'white'; 
+// Color de fondo
+
+ctx.fillRect(0, 0, 280, 280); 
+// Rellena todo el canvas de blanco
+
+ctx.strokeStyle = 'black'; 
+// Color del trazo
+
+ctx.lineWidth = 20; 
+// Grosor del pincel
+
+ctx.lineCap = 'round'; 
+// Hace que los bordes del trazo sean redondeados
+
+// ================= FUNCIÓN DIBUJAR =================
+
+function dibujar(e) {
+
+    if (!dibujando) return; 
+    // Si no está dibujando, no hace nada
+
+    const rect = canvas.getBoundingClientRect(); 
+    // Obtiene la posición del canvas en pantalla
+
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    // Calcula posición X dentro del canvas
+
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    // Calcula posición Y dentro del canvas
+
+    ctx.lineTo(x, y); 
+    // Dibuja línea hasta el punto
+
+    ctx.stroke(); 
+    // Renderiza la línea
+
+    ctx.beginPath(); 
+    // Reinicia el trazo
+
+    ctx.moveTo(x, y); 
+    // Mueve el punto inicial al nuevo lugar
+
+    actualizarPreview(); 
+    // Actualiza la vista previa
+
+}
+
+// ================= EVENTOS DEL MOUSE =================
+
+canvas.addEventListener('mousedown', (e) => {
+    dibujando = true; // Activa el dibujo
+    ctx.beginPath(); // Inicia un nuevo trazo
+    dibujar(e); // Dibuja inmediatamente
+});
+
+canvas.addEventListener('mousemove', dibujar);
+// Mientras se mueve el mouse, sigue dibujando
+
+canvas.addEventListener('mouseup', () => {
+    dibujando = false; // Deja de dibujar
+    ctx.beginPath(); // Evita que se conecten líneas
+});
+
+canvas.addEventListener('mouseleave', () => {
+    dibujando = false; // También deja de dibujar si sale del canvas
+});
+
+// ================= BORRAR =================
+
+function borrar() {
+
+    ctx.fillStyle = 'white'; 
+    // Color de fondo
+
+    ctx.fillRect(0, 0, 280, 280); 
+    // Limpia el canvas
+
+    ctx.strokeStyle = 'black'; 
+    // Restaura color de dibujo
+
+    ctx.beginPath(); 
+    // Reinicia trazos
+
+    previewCtx.clearRect(0, 0, 280, 280); 
+    // Limpia la vista previa
+
+    document.getElementById('resultado').style.display = 'none'; 
+    // Oculta el resultado
+
+}
+
+// ================= PREVIEW =================
+
+function actualizarPreview() {
+
+    const tempCanvas = document.createElement('canvas'); 
+    // Crea un canvas temporal
+
+    tempCanvas.width = 28;
+    tempCanvas.height = 28;
+    // Tamaño que usa el modelo (28x28)
+
+    const tempCtx = tempCanvas.getContext('2d');
+
+    tempCtx.drawImage(canvas, 0, 0, 280, 280, 0, 0, 28, 28);
+    // Reduce la imagen original a 28x28
+
+    previewCtx.clearRect(0, 0, 280, 280);
+    // Limpia preview
+
+    previewCtx.drawImage(tempCanvas, 0, 0, 28, 28, 0, 0, 280, 280);
+    // Escala la imagen pequeña para visualizarla grande
+
+}
+
+// ================= CARGAR MODELO =================
+
+async function cargarModelo() {
+
+    try {
+
+        const modelJson = await fetch('model.json'); 
+        // Carga la estructura del modelo
+
+        const modelData = await modelJson.json(); 
+
+        modelo = tf.sequential(); 
+        // Crea modelo secuencial
+
+        modelo.add(tf.layers.flatten({inputShape: [28, 28, 1]}));
+        // Convierte matriz en vector
+
+        modelo.add(tf.layers.dense({units: 50, activation: 'relu'}));
+        // Capa oculta
+
+        modelo.add(tf.layers.dense({units: 50, activation: 'relu'}));
+        // Otra capa oculta
+
+        modelo.add(tf.layers.dense({units: 10, activation: 'softmax'}));
+        // Capa de salida (0-9)
+
+        const weightSpecs = modelData.weightsManifest[0].weights;
+        // Especificaciones de pesos
+
+        const weightBuffer = await (await fetch('group1-shard1of1.bin')).arrayBuffer();
+        // Carga pesos binarios
+
+        const weights = tf.io.decodeWeights(weightBuffer, weightSpecs);
+        // Decodifica pesos
+
+        modelo.setWeights(Object.values(weights));
+        // Asigna pesos al modelo
+
+        document.getElementById('predecirBtn').disabled = false;
+        // Activa botón
+
+    } catch (error) {
+        console.error("Error cargando modelo:", error);
+    }
+}
+
+// ================= PREDICCIÓN =================
+
+async function predecir() {
+
+    if (!modelo) return; 
+    // Si no hay modelo, salir
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = 28;
+    tempCanvas.height = 28;
+
+    const tempCtx = tempCanvas.getContext('2d');
+
+    tempCtx.drawImage(canvas, 0, 0, 280, 280, 0, 0, 28, 28);
+    // Reduce imagen
+
+    const imageData = tempCtx.getImageData(0, 0, 28, 28);
+    const data = imageData.data;
+
+    const input = new Float32Array(28 * 28);
+    // Array para el modelo
+
+    for (let i = 0; i < 28 * 28; i++) {
+        const gray = (data[i*4] + data[i*4+1] + data[i*4+2]) / 3;
+        // Convierte a escala de grises
+
+        input[i] = (255 - gray) / 255;
+        // Normaliza (0 a 1)
+    }
+
+    const tensor = tf.tensor4d(input, [1, 28, 28, 1]);
+    // Convierte a tensor
+
+    const output = modelo.predict(tensor);
+    // Predicción
+
+    const predictions = await output.data();
+    // Obtiene resultados
+
+    const numero = predictions.indexOf(Math.max(...predictions));
+    // Encuentra el número con mayor probabilidad
+
+    document.getElementById('resultado').style.display = 'block';
+    // Muestra resultado
+
+    document.getElementById('numero').innerHTML = numero;
+    // Muestra número
+
+    tensor.dispose();
+    output.dispose();
+    // Libera memoria
+
+}
+
+// ================= EVENTOS BOTONES =================
+
+document.getElementById('borrarBtn').onclick = borrar;
+document.getElementById('predecirBtn').onclick = predecir;
+
+// ================= INICIO =================
+
+actualizarPreview(); 
+// Inicializa preview
+
+cargarModelo(); 
+// Carga modelo
+
+</script>
+
+</body>
+</html>

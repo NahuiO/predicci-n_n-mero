@@ -1,0 +1,100 @@
+/* Aplica a todos los elementos */
+* {
+    box-sizing: border-box; /* Incluye padding y border dentro del tamaño */
+}
+
+/* Estilos generales del body */
+body {
+    margin: 0; /* Quita márgenes por defecto */
+    font-family: 'Segoe UI', sans-serif; /* Fuente */
+    background: #f4f6f9; /* Fondo gris claro */
+
+    display: flex; /* Usar flexbox */
+    justify-content: center; /* Centrar horizontal */
+    align-items: center; /* Centrar vertical */
+
+    height: 100vh; /* Altura completa de pantalla */
+}
+
+/* Contenedor principal */
+.app {
+    background: #ffffff; /* Fondo blanco */
+    border-radius: 16px; /* Bordes redondeados */
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1); /* Sombra */
+    padding: 30px; /* Espaciado interno */
+    width: 700px; /* Ancho fijo */
+    text-align: center; /* Centrar texto */
+}
+
+/* Título */
+h1 {
+    margin-bottom: 20px; /* Espacio inferior */
+    font-size: 22px; /* Tamaño de letra */
+    color: #333; /* Color oscuro */
+}
+
+/* Contenedor de canvas */
+.canvas-container {
+    display: flex; /* Flexbox */
+    justify-content: center; /* Centrar */
+    gap: 20px; /* Espacio entre canvas */
+}
+
+/* Estilo de canvas */
+canvas {
+    border: 2px solid #e0e0e0; /* Borde gris */
+    border-radius: 10px; /* Bordes redondeados */
+    background: #fff; /* Fondo blanco */
+}
+
+/* Contenedor de botones */
+.controls {
+    margin-top: 20px; /* Espacio superior */
+}
+
+/* Botones generales */
+button {
+    padding: 10px 25px; /* Espaciado interno */
+    margin: 5px; /* Separación */
+    border-radius: 8px; /* Bordes redondeados */
+    border: none; /* Sin borde */
+    font-size: 14px; /* Tamaño texto */
+    cursor: pointer; /* Cursor mano */
+    transition: 0.2s; /* Animación suave */
+}
+
+/* Botón predecir */
+#predecirBtn {
+    background: #2e7d32; /* Verde */
+    color: white; /* Texto blanco */
+}
+
+/* Hover predecir */
+#predecirBtn:hover {
+    background: #1b5e20; /* Verde oscuro */
+}
+
+/* Botón borrar */
+#borrarBtn {
+    background: #c62828; /* Rojo */
+    color: white;
+}
+
+/* Hover borrar */
+#borrarBtn:hover {
+    background: #8e0000; /* Rojo oscuro */
+}
+
+/* Resultado */
+.resultado {
+    margin-top: 20px; /* Espacio */
+    font-size: 18px;
+    color: #444;
+}
+
+/* Número mostrado */
+.numero {
+    font-size: 40px; /* Grande */
+    font-weight: bold; /* Negrita */
+    color: #2e7d32; /* Verde */
+}
